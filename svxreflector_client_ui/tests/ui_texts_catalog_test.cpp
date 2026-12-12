@@ -17,7 +17,7 @@ void require(bool condition, const char* message) {
 }  // namespace
 
 int main() {
-  constexpr std::array<std::string_view, 13> required_status_keys{{
+  constexpr std::array<std::string_view, 20> required_status_keys{{
       "status.connecting",
       "status.authenticated",
       "status.registering_udp",
@@ -31,6 +31,13 @@ int main() {
       "status.setting_up_udp",
       "status.connected",
       "status.connection_failed",
+      "status.error_dns",
+      "status.error_tcp",
+      "status.error_timeout",
+      "status.error_auth_denied",
+      "status.error_callsign",
+      "status.error_server",
+      "status.error_closed",
   }};
 
   for (const svxreflector_client_ui::generated::TextEntry& entry :

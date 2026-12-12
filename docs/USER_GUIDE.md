@@ -84,7 +84,7 @@ Profiles hold a profile name and connection fields. There is no bundled server. 
 
 Typical status progression includes **Connecting**, authentication/registration states, **Online**, and then receive/transmit or busy states. The client first establishes its V1 session and then sets up UDP registration/heartbeat. PTT can remain unavailable until registration and microphone readiness complete. **Disconnect** closes the session; **Connect** starts it. With **Auto-reconnect** enabled, the client attempts to recover a lost connection; reconnecting does not mean it is already online or ready to transmit.
 
-Status labels vary by platform and language. Treat the displayed status and PTT-ready indication as authoritative. A busy channel means another station is active; wait for it to clear rather than repeatedly pressing PTT.
+Status labels vary by platform and language. More specific connection failures can identify DNS/name resolution, timeout, TCP connection, authentication denial, invalid callsign, server rejection, or a closed connection. These labels describe the failure reported by the client/server; they do not diagnose causes the connection did not reveal. In particular, an authentication/login failure alone does **not** prove that the password is wrong: the reflector may use the same denial for an unknown or already-connected identity. Check the endpoint, account/callsign and server-side conditions without assuming a password diagnosis. Treat the displayed status and PTT-ready indication as authoritative. A busy channel means another station is active; wait for it to clear rather than repeatedly pressing PTT.
 
 ## Transmit: PTT, lock, and timers
 
@@ -99,6 +99,8 @@ PTT behavior depends on the selected mode and input. Always release a held contr
 | iOS touch | Follow the displayed **Press to talk** / **Tap to transmit** hint | Release in hold mode; tap again in toggle mode | iOS exposes explicit hold and toggle help in PTT settings. |
 
 **Desktop timers:** Hold-to-talk uses the **TX timer** (1–300 seconds). Toggle mode and the desktop console use the **PTT lock timer** (1–60 seconds) instead. For example, a 4-second PTT lock timer limits toggle mode and console PTT to 4 seconds; a 13-second TX timer limits hold-to-talk to 13 seconds. Increasing a timer does not extend an ongoing transmission.
+
+During an active timed transmission, the client can play a **local PTT cue** at 10, 8, 6, 4 and 2 seconds before that timer's deadline. It follows the active TX/lock timer deadline and does not change it. A cue is only scheduled when its remaining-time position is shorter than the active timer duration, so short timers do not cue at their start; delayed polling does not replay missed cues. This is a local reminder, not a server warning or guarantee that audio stops at the cue.
 
 <a href="images/macos-ptt-en.png"><img src="images/macos-ptt-en.png" width="300" alt="macOS PTT settings in English, showing the lock and TX timers"></a>
 
@@ -217,7 +219,8 @@ On iPhone, the **waveform** next to the connection indicator opens speech histor
 
 | What you see | What to check |
 | --- | --- |
-| **Connecting** or reconnect countdown persists | Check the selected profile, endpoint, port, network reachability, and that the server is a compatible isolated V1 test reflector. |
+| **Connecting** or reconnect countdown persists | Check the selected profile, endpoint and port. DNS errors indicate name resolution failed; TCP errors indicate a refused/unreachable connection; timeouts mean the client received no response in time. Confirm network reachability and that the server is a compatible isolated V1 test reflector. |
+| Authentication/login denied | This reports a server-side denial, not necessarily a wrong password. Check the username/callsign and whether the identity is already connected; consult the reflector administrator for the reported rejection. |
 | Connected, but PTT is unavailable | Wait for UDP registration and microphone readiness; check microphone permission and whether another station is busy. |
 | **No live receive audio** | Check live mute, RX volume, the operating-system output route, and whether a talker is active. If only history is audible, live RX may be suppressed while history owns output. |
 | No transmission audio | Check microphone permission/input route and Mic gain; confirm the PTT-ready status and release/retry only when the channel is clear. |

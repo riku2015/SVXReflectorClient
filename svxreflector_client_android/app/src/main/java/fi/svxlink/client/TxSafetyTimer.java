@@ -57,6 +57,14 @@ final class TxSafetyTimer {
         active = false;
     }
 
+    synchronized long startedAtNanos() {
+        return startedAtNanos;
+    }
+
+    synchronized long deadlineNanos() {
+        return active ? startedAtNanos + deadlineSeconds * NANOS_PER_SECOND : 0L;
+    }
+
     private long elapsedNanos(long nowNanos) {
         return Math.max(0L, nowNanos - startedAtNanos);
     }

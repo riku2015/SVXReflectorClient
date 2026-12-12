@@ -21,7 +21,7 @@ cmake -S svxreflector_client_windows -B build-windows -G "Visual Studio 17 2022"
 cmake --build build-windows --config Release --target svxreflector-client-windows --parallel
 ```
 
-The result is `build-windows/Release/svxreflector-client-windows.exe`. If you use dynamic libraries, keep the required DLLs next to the EXE. Cross-compilation with MinGW has been checked separately; the native MSVC route above and running the application have not been confirmed on a Windows device.
+The result is `build-windows/Release/svxreflector-client-windows.exe`. The application icon is embedded from `resources/svxreflector-client-windows.ico`; CMake and the `windows_app_icon` CTest case validate the nine-image ICO resource. If you use dynamic libraries, keep the required DLLs next to the EXE. A MinGW cross-build requires a separate LLVM-MinGW toolchain and prepared OpenSSL, Opus and SDL2 dependencies; that toolchain is not bundled in this release copy. The native MSVC route and running the application have not been confirmed on a Windows device.
 
 Set the server and credentials from the UI. The console mode does not attempt to connect without the required settings. V3 is a separate connection test mode, not an audio or PTT mode.
 

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive icon (API 26+): foreground on keskeinen 75 %:n alue 108 dp:n kankaalla,
+     tausta on lähdekuvakkeen tummansininen sävy. Legacy ic_launcher.png:t toimivat API 22–25:ssä. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>

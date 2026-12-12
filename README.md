@@ -40,9 +40,7 @@ A cross-platform graphical client for compatible SvxReflector servers: Opus voic
 
 ## Downloads
 
-[Browse all versions and downloads on GitHub Releases](https://github.com/riku2015/SVXReflectorClient/releases). Choose a version, open its **Assets** section, and select the package that matches your operating system and architecture. Source code archives are not installation packages. Available release assets may vary by version; do not assume a binary is available unless it is listed in that release's Assets.
-
-To build from source instead, choose a [platform guide](#building-per-platform) below.
+This source copy is **26.4.4 (build 10)**. To download a release, choose a version on [GitHub Releases](https://github.com/riku2015/SVXReflectorClient/releases), open **Assets**, then select the package for your platform and architecture. Verify it with the matching `SHA256SUMS` file. Source archives are not installation packages.
 
 ## Building per platform
 
@@ -50,11 +48,11 @@ Build from the release-tree root and keep shared core, UI texts and third-party 
 
 | Platform | Build guide | Release-copy status |
 | --- | --- | --- |
-| **Linux** | [Linux build](svxreflector_client_linux/README.md) | Source-only; no build run in this copy. No approved distribution, libc or CPU baseline. |
-| **macOS** | [macOS build](svxreflector_client_macos/README.md) | Primary development and reference platform; local `.app` is not signed or notarized. |
-| **Windows** | [Windows build](svxreflector_client_windows/README.md) | Native x64 MSVC route documented; not run on a Windows device. |
-| **Android** | [Android build](svxreflector_client_android/README.md) | Full and POC modes; Gradle packaging and installation not confirmed in this copy. |
-| **iOS** | [iOS build](svxreflector_client_ios/README.md) | Experimental iOS 15+ client; signing and device setup are your responsibility. |
+| **Linux** | [Linux build](svxreflector_client_linux/README.md) | Ubuntu 24.04 x64; release-copy CTest: 26/26 passed. No broader distribution/ABI baseline or runtime claim. |
+| **macOS** | [macOS build](svxreflector_client_macos/README.md) | Intel minimum macOS 10.13; Apple Silicon built on macOS 26.5. Ad hoc signed, not notarized. |
+| **Windows** | [Windows build](svxreflector_client_windows/README.md) | x64; no Windows device tests. |
+| **Android** | [Android build](svxreflector_client_android/README.md) | One test-signed APK supports ARM32 and ARM64; Full and POC are modes of the same app. |
+| **iOS** | [iOS build](svxreflector_client_ios/README.md) | Unsigned IPA; create and apply your own signing/provisioning. |
 
 ## Explore the controls
 

@@ -4152,8 +4152,8 @@ public final class MainActivity extends Activity {
         observeTxTimeoutState();
         V1RxClient statusClient = rxClient;
         boolean statusConnected = statusClient != null && statusClient.isConnected();
-        boolean statusFailed = statusMessage.toLowerCase(Locale.ROOT).startsWith("failed:") ||
-                statusMessage.toLowerCase(Locale.ROOT).contains("error");
+        boolean statusFailed = statusLooksLikeFailure(statusMessage) ||
+                hasSpecificConnectionError();
         if (statusView != null) {
             statusView.setText(mainStatusLabel(statusMessage, isRoipMode()));
             statusView.setTextColor(statusConnected ? Color.rgb(89, 226, 153)
@@ -4191,8 +4191,8 @@ public final class MainActivity extends Activity {
             }
             V1RxClient client = rxClient;
             boolean connected = client != null && client.isConnected();
-            boolean failed = statusMessage.toLowerCase(Locale.ROOT).startsWith("failed:") ||
-                    statusMessage.toLowerCase(Locale.ROOT).contains("error");
+            boolean failed = statusLooksLikeFailure(statusMessage) ||
+                    hasSpecificConnectionError();
             String callsign = client == null ? "" : client.getCallsign();
             fullIdentityView.setText(callsign.isEmpty()
                     ? (serverUsername.isEmpty() ? "—" : serverUsername) : callsign);
@@ -4246,7 +4246,10 @@ public final class MainActivity extends Activity {
         V1RxClient client = rxClient;
         int reconnectSeconds = client == null ? 0 : client.getReconnectWaitSeconds();
         if (reconnectSeconds > 0) {
-            return text(compact ? "status.reconnect_wait_short" : "status.reconnect_wait") +
+            String cause = connectionErrorLabel(
+                    client == null ? null : client.getLastFailureKind());
+            return (cause != null ? cause
+                    : text(compact ? "status.reconnect_wait_short" : "status.reconnect_wait")) +
                     " " + reconnectSeconds + " s";
         }
         if (txTimedOutForUi) {
@@ -4345,6 +4348,12 @@ public final class MainActivity extends Activity {
     }
 
     private String localizedStatusLabel(String status, boolean compact) {
+        ConnectionErrorClassifier.Kind kind = rxClient == null
+                ? null : rxClient.getLastFailureKind();
+        if (kind != null && statusLooksLikeFailure(status)) {
+            String specific = connectionErrorLabel(kind);
+            if (specific != null) return specific;
+        }
         String lower = status.toLowerCase(Locale.ROOT);
         if (lower.startsWith("ptt unavailable")) {
             return text("android.status.ptt_not_ready");
@@ -4399,6 +4408,46 @@ public final class MainActivity extends Activity {
             return text("android.status.waiting");
         }
         return text("android.status.error");
+    }
+
+    private String connectionErrorLabel(ConnectionErrorClassifier.Kind kind) {
+        if (kind == null) return null;
+        switch (kind) {
+            case DNS: return text("status.error_dns");
+            case TIMEOUT: return text("status.error_timeout");
+            case TCP: return text("status.error_tcp");
+            case AUTH_DENIED: return text("status.error_auth_denied");
+            case INVALID_CALLSIGN: return text("status.error_callsign");
+            case SERVER_REJECTED: return text("status.error_server");
+            case CLOSED: return text("status.error_closed");
+            case NONE:
+            case OTHER:
+            default: return null;
+        }
+    }
+
+    private static boolean statusLooksLikeFailure(String status) {
+        if (status == null) return false;
+        String lower = status.toLowerCase(Locale.ROOT);
+        return lower.startsWith("failed:") || lower.contains("error") ||
+                lower.contains("denied") || lower.startsWith("connection lost");
+    }
+
+    private boolean hasSpecificConnectionError() {
+        V1RxClient client = rxClient;
+        if (client == null) return false;
+        switch (client.getLastFailureKind()) {
+            case DNS:
+            case TIMEOUT:
+            case TCP:
+            case AUTH_DENIED:
+            case INVALID_CALLSIGN:
+            case SERVER_REJECTED:
+            case CLOSED: return true;
+            case NONE:
+            case OTHER:
+            default: return false;
+        }
     }
 
     private void setStatusMessage(String message) {

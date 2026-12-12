@@ -161,6 +161,111 @@ struct V1IPv4EndpointResolver {
     }
 }
 
+enum V1ConnectionErrorKind: Equatable {
+    case none, dns, timeout, tcp, authenticationDenied, invalidCallsign, serverRejected, closed, other
+}
+
+enum V1ConnectionErrorClassifier {
+    static let loginRejectedMarker = "V1 login failed for "
+
+    static func hasServerErrorContext(_ message: String) -> Bool {
+        message.contains(loginRejectedMarker)
+    }
+
+    static func serverErrorReason(_ message: String) -> String {
+        guard let range = message.range(of: loginRejectedMarker) else { return "" }
+        let rest = message[range.upperBound...]
+        guard let separator = rest.range(of: ": ", options: .backwards) else { return "" }
+        return String(rest[separator.upperBound...])
+    }
+
+    static func classify(_ message: String) -> V1ConnectionErrorKind {
+        if message.isEmpty { return .none }
+        if hasServerErrorContext(message) {
+            switch serverErrorReason(message) {
+            case "Access denied": return .authenticationDenied
+            case "Invalid callsign": return .invalidCallsign
+            default: return .serverRejected
+            }
+        }
+        if message.contains("Could not resolve server name to IPv4") { return .dns }
+        if message.contains("timed out") || message.contains("timeout") { return .timeout }
+        if message.contains("Reflector closed") || message.contains("TCP connection closed") { return .closed }
+        if message.contains("Connection refused") || message.contains("No route to host")
+            || message.contains("Network is down") || message.contains("Network is unreachable")
+            || (message.hasPrefix("Connect to ") && message.contains(" failed:")) { return .tcp }
+        return .other
+    }
+
+    static func statusKey(_ kind: V1ConnectionErrorKind) -> String? {
+        switch kind {
+        case .dns: return "status.error_dns"
+        case .timeout: return "status.error_timeout"
+        case .tcp: return "status.error_tcp"
+        case .authenticationDenied: return "status.error_auth_denied"
+        case .invalidCallsign: return "status.error_callsign"
+        case .serverRejected: return "status.error_server"
+        case .closed: return "status.error_closed"
+        case .none, .other: return nil
+        }
+    }
+
+    static func specificStatusKey(for message: String) -> String? { statusKey(classify(message)) }
+}
+
+struct V1TxTimerWarningPolicy {
+    static let windowSeconds = 10
+    static let intervalSeconds = 2
+    static let cueSeconds = [10, 8, 6, 4, 2]
+    private var active = false
+    private var startedAt: TimeInterval = 0
+    private var deadline: TimeInterval = 0
+    private var armed = [Bool](repeating: false, count: 5)
+    private var emitted = [Bool](repeating: false, count: 5)
+    var isActive: Bool { active }
+
+    mutating func reset() {
+        active = false
+        startedAt = 0
+        deadline = 0
+        armed = [Bool](repeating: false, count: 5)
+        emitted = [Bool](repeating: false, count: 5)
+    }
+
+    mutating func start(startedAt: TimeInterval, deadline: TimeInterval) {
+        self.startedAt = startedAt
+        self.deadline = deadline
+        active = deadline > startedAt
+        emitted = [Bool](repeating: false, count: 5)
+        rearm()
+    }
+
+    mutating func updateDeadline(startedAt: TimeInterval, deadline: TimeInterval) {
+        guard active, startedAt == self.startedAt else { return }
+        self.deadline = deadline
+        guard deadline > self.startedAt else { active = false; return }
+        rearm()
+    }
+
+    mutating func poll(now: TimeInterval) -> Int {
+        guard active, now < deadline else { return 0 }
+        var due = 0
+        for index in Self.cueSeconds.indices where armed[index] {
+            if now < deadline - TimeInterval(Self.cueSeconds[index]) { continue }
+            if !emitted[index] { due = Self.cueSeconds[index] }
+            emitted[index] = true
+        }
+        return due
+    }
+
+    private mutating func rearm() {
+        let duration = deadline - startedAt
+        for index in Self.cueSeconds.indices {
+            armed[index] = TimeInterval(Self.cueSeconds[index]) < duration
+        }
+    }
+}
+
 struct V1TxTimerSettings: Equatable {
     let lockSeconds: Int
     let holdSeconds: Int

@@ -97,6 +97,12 @@ add_executable(SvxReflectorIOS MACOSX_BUNDLE
     "${SVX_WORKSPACE_ROOT}/svxreflector_client_macos/src/voice_history_reader.cpp"
     "${SVX_WORKSPACE_ROOT}/svxreflector_client_macos/src/voice_history_player_macos.cpp"
     src/AudioMeterSnapshotPolicy.h)
+
+# iOS app icon asset catalog.
+set(SVX_IOS_ASSET_CATALOG "${CMAKE_CURRENT_LIST_DIR}/resources/Assets.xcassets")
+target_sources(SvxReflectorIOS PRIVATE "${SVX_IOS_ASSET_CATALOG}")
+set_source_files_properties("${SVX_IOS_ASSET_CATALOG}" PROPERTIES
+    MACOSX_PACKAGE_LOCATION Resources)
 set_source_files_properties("${SVX_UI_TEXTS_JSON}" PROPERTIES
     MACOSX_PACKAGE_LOCATION Resources
     HEADER_FILE_ONLY TRUE)
@@ -133,6 +139,7 @@ set_target_properties(SvxReflectorIOS PROPERTIES
     XCODE_ATTRIBUTE_DEVELOPMENT_TEAM "${SVX_IOS_DEVELOPMENT_TEAM}"
     XCODE_ATTRIBUTE_SWIFT_VERSION "5.0"
     XCODE_ATTRIBUTE_SWIFT_OBJC_BRIDGING_HEADER "${CMAKE_CURRENT_LIST_DIR}/src/AudioRxBridge.h"
+    XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon"
     XCODE_ATTRIBUTE_CODE_SIGN_STYLE "Automatic"
     XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED "${SVX_IOS_CODE_SIGNING}")
 

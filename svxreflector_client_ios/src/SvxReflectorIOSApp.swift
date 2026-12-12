@@ -118,6 +118,9 @@ enum IOSLocalization {
         if let key = exact[value] { return text(key, language: selected) }
         if value.hasPrefix("Failed: ") {
             let detail = String(value.dropFirst("Failed: ".count))
+            if let key = V1ConnectionErrorClassifier.specificStatusKey(for: detail) {
+                return text(key, language: selected)
+            }
             return text("status.failed_prefix", language: selected) + failure(detail, language: selected)
         }
         if let suffix = value.removingPrefix("Connecting to ") {
@@ -611,6 +614,12 @@ private struct ContentView: View {
                         .minimumScaleFactor(0.7)
                 }
                 if let seconds = client.reconnectWaitSeconds {
+                    if let failureKey = V1ConnectionErrorClassifier.specificStatusKey(for: client.lastFailureMessage) {
+                        Text(localized(failureKey))
+                            .font(.system(size: 12, weight: .medium, design: .monospaced))
+                            .foregroundColor(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     Text("\(localized("status.reconnect_wait")) \(seconds) s")
                         .font(.system(size: 12, weight: .medium, design: .monospaced))
                         .foregroundColor(RadioPalette.accent)

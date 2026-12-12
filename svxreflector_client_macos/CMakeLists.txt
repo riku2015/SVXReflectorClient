@@ -40,6 +40,9 @@ if(APPLE)
   set_source_files_properties(src/native_language_menu.mm PROPERTIES
     COMPILE_OPTIONS "-fobjc-arc"
   )
+  set_source_files_properties(src/macos_app_icon.mm PROPERTIES
+    COMPILE_OPTIONS "-fobjc-arc"
+  )
 
   add_library(svxreflector_voice_history
     src/voice_history.cpp
@@ -60,16 +63,25 @@ if(APPLE)
     PRIVATE -Wall -Wextra -Wpedantic
   )
 
+  set(SVX_MACOS_APP_ICON
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/appicon/AppIcon.icns")
+  set_source_files_properties("${SVX_MACOS_APP_ICON}" PROPERTIES
+    MACOSX_PACKAGE_LOCATION "Resources"
+  )
+
   add_executable(svxreflector-client MACOSX_BUNDLE
     src/main.cpp
     src/simple_gui.cpp
     src/native_language_menu.mm
     src/ptt_tone_macos.mm
+    src/macos_app_icon.mm
+    "${SVX_MACOS_APP_ICON}"
   )
   configure_file("${CMAKE_CURRENT_SOURCE_DIR}/Info.plist"
     "${CMAKE_CURRENT_BINARY_DIR}/Info.plist" @ONLY)
   set_target_properties(svxreflector-client PROPERTIES
     MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/Info.plist"
+    MACOSX_BUNDLE_ICON_FILE "AppIcon.icns"
   )
   target_compile_definitions(svxreflector-client PRIVATE
     SVX_CLIENT_VERSION=\"${SVX_CLIENT_VERSION}\"
@@ -88,6 +100,20 @@ if(APPLE)
   target_compile_options(svxreflector-client PRIVATE
     -Wall -Wextra -Wpedantic
   )
+  if(CMAKE_OSX_DEPLOYMENT_TARGET AND
+     CMAKE_OSX_DEPLOYMENT_TARGET VERSION_LESS "10.15")
+    find_program(SVX_NM_EXECUTABLE NAMES nm REQUIRED)
+    set(SVX_FILESYSTEM_GUARD_SCRIPT
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_no_std_filesystem_symbols.cmake")
+    add_custom_command(TARGET svxreflector-client POST_BUILD
+      COMMAND "${CMAKE_COMMAND}"
+        "-DCHECK_BINARY=$<TARGET_FILE:svxreflector-client>"
+        "-DMACOSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}"
+        "-DNM_EXECUTABLE=${SVX_NM_EXECUTABLE}"
+        -P "${SVX_FILESYSTEM_GUARD_SCRIPT}"
+      COMMENT "Checking app for unavailable std::filesystem symbols"
+      VERBATIM)
+  endif()
 else()
   message(STATUS "Building portable audio and protocol cores only; the application backend is currently macOS-only")
 endif()
@@ -118,6 +144,11 @@ if(BUILD_TESTING)
   target_include_directories(voice_history_progress_test PRIVATE src)
   target_compile_options(voice_history_progress_test PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
   add_test(NAME voice_history_progress_test COMMAND voice_history_progress_test)
+
+  add_executable(filesystem_compat_test tests/filesystem_compat_test.cpp)
+  target_include_directories(filesystem_compat_test PRIVATE src)
+  target_compile_options(filesystem_compat_test PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+  add_test(NAME filesystem_compat_test COMMAND filesystem_compat_test)
 
   add_executable(voice_history_reader_test
     tests/voice_history_reader_test.cpp
@@ -194,6 +225,11 @@ if(BUILD_TESTING)
   target_compile_options(tx_safety_timer_test PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME tx_safety_timer_test COMMAND tx_safety_timer_test)
 
+  add_executable(tx_timer_warning_test tests/tx_timer_warning_test.cpp)
+  target_include_directories(tx_timer_warning_test PRIVATE src)
+  target_compile_options(tx_timer_warning_test PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+  add_test(NAME tx_timer_warning_test COMMAND tx_timer_warning_test)
+
   add_executable(auto_reconnect_test tests/auto_reconnect_test.cpp)
   target_include_directories(auto_reconnect_test PRIVATE src)
   target_compile_options(auto_reconnect_test PRIVATE -Wall -Wextra -Wpedantic)
@@ -208,6 +244,12 @@ if(BUILD_TESTING)
   target_include_directories(connection_intent_test PRIVATE src)
   target_compile_options(connection_intent_test PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME connection_intent_test COMMAND connection_intent_test)
+
+  add_executable(connection_error_test tests/connection_error_test.cpp)
+  target_include_directories(connection_error_test PRIVATE src)
+  target_link_libraries(connection_error_test PRIVATE svxreflector_client_ui)
+  target_compile_options(connection_error_test PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+  add_test(NAME connection_error_test COMMAND connection_error_test)
 
   if(APPLE)
     add_executable(simple_gui_history_scrollbar_test

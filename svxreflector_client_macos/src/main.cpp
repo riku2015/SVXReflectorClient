@@ -5,17 +5,21 @@
 #include "audio_tx.hpp"
 #include "auto_reconnect.hpp"
 #include "connection_intent.hpp"
+#include "connection_error.hpp"
 #include "desktop_preferences.hpp"
+#include "filesystem_compat.hpp"
 #include "playback_mute_apply.hpp"
 #include "desktop_output_policy.hpp"
 #include "gui_render_scheduler.hpp"
 #include "legacy_udp_packet.hpp"
+#include "macos_app_icon.hpp"
 #include "protocol_core.hpp"
 #include "ptt_tone.hpp"
 #include "simple_gui.hpp"
 #include "simple_gui_meter.hpp"
 #include "talker_turn_timer.hpp"
 #include "tx_safety_timer.hpp"
+#include "tx_timer_warning.hpp"
 #include "username.hpp"
 #include "voice_history.hpp"
 #include "voice_history_turn_policy.hpp"
@@ -42,7 +46,6 @@
 #include <cstring>
 #include <deque>
 #include <exception>
-#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -332,16 +335,16 @@ using DesktopPreferences = client_settings::DesktopPreferences;
 constexpr const char* kClientApplicationVersion = SVX_CLIENT_VERSION;
 constexpr const char* kClientBuildNumber = SVX_CLIENT_BUILD_NUMBER;
 
-std::filesystem::path desktopPreferencesPath() {
+svx_filesystem::path desktopPreferencesPath() {
 #ifdef _WIN32
   const char* app_data = std::getenv("APPDATA");
   if (app_data != nullptr && app_data[0] != '\0') {
-    return std::filesystem::path(app_data) / "SvxReflector" /
+    return svx_filesystem::path(app_data) / "SvxReflector" /
            "client-settings.ini";
   }
   const char* user_profile = std::getenv("USERPROFILE");
   if (user_profile != nullptr && user_profile[0] != '\0') {
-    return std::filesystem::path(user_profile) / "AppData" / "Roaming" /
+    return svx_filesystem::path(user_profile) / "AppData" / "Roaming" /
            "SvxReflector" / "client-settings.ini";
   }
 #else
@@ -350,15 +353,15 @@ std::filesystem::path desktopPreferencesPath() {
     return {};
   }
 #ifdef __APPLE__
-  return std::filesystem::path(home) / "Library" / "Application Support" /
+  return svx_filesystem::path(home) / "Library" / "Application Support" /
          "SvxReflector" / "client-settings.ini";
 #else
   const char* config_home = std::getenv("XDG_CONFIG_HOME");
   if (config_home != nullptr && config_home[0] != '\0') {
-    return std::filesystem::path(config_home) / "svxreflector-client" /
+    return svx_filesystem::path(config_home) / "svxreflector-client" /
            "client-settings.ini";
   }
-  return std::filesystem::path(home) / ".config" / "svxreflector-client" /
+  return svx_filesystem::path(home) / ".config" / "svxreflector-client" /
          "client-settings.ini";
 #endif
 #endif
@@ -366,7 +369,7 @@ std::filesystem::path desktopPreferencesPath() {
 }
 
 #ifndef _WIN32
-int openSettingsParentDirectory(const std::filesystem::path& parent,
+int openSettingsParentDirectory(const svx_filesystem::path& parent,
                                 std::string& error) {
   if (!parent.is_absolute()) {
     error = "settings directory path is not absolute";
@@ -454,7 +457,7 @@ bool writeAllToFileDescriptor(int file, const std::string& contents,
   return true;
 }
 
-bool writeDesktopPreferencesPosix(const std::filesystem::path& path,
+bool writeDesktopPreferencesPosix(const svx_filesystem::path& path,
                                   const std::string& contents,
                                   std::string& error) {
   const std::string filename = path.filename().string();
@@ -559,7 +562,7 @@ bool writeDesktopPreferencesPosix(const std::filesystem::path& path,
 #endif
 
 DesktopPreferences loadDesktopPreferences() {
-  const std::filesystem::path path = desktopPreferencesPath();
+  const svx_filesystem::path path = desktopPreferencesPath();
   if (path.empty()) {
     return {};
   }
@@ -620,7 +623,7 @@ DesktopPreferences loadDesktopPreferences() {
 
 bool saveDesktopPreferences(const DesktopPreferences& preferences,
                             std::string& error) {
-  const std::filesystem::path path = desktopPreferencesPath();
+  const svx_filesystem::path path = desktopPreferencesPath();
   if (path.empty()) {
     error = "could not determine the user's settings directory";
     return false;
@@ -642,12 +645,12 @@ bool saveDesktopPreferences(const DesktopPreferences& preferences,
 
 #ifdef _WIN32
   std::error_code filesystem_error;
-  std::filesystem::create_directories(path.parent_path(), filesystem_error);
+  svx_filesystem::create_directories(path.parent_path(), filesystem_error);
   if (filesystem_error) {
     error = filesystem_error.message();
     return false;
   }
-  std::filesystem::path temporary_path = path;
+  svx_filesystem::path temporary_path = path;
   temporary_path += ".tmp";
   {
     std::ofstream output(temporary_path, std::ios::binary | std::ios::trunc);
@@ -661,22 +664,22 @@ bool saveDesktopPreferences(const DesktopPreferences& preferences,
       error = "could not write the settings file";
       output.close();
       std::error_code ignored;
-      std::filesystem::remove(temporary_path, ignored);
+      svx_filesystem::remove(temporary_path, ignored);
       return false;
     }
   }
   filesystem_error.clear();
-  std::filesystem::rename(temporary_path, path, filesystem_error);
+  svx_filesystem::rename(temporary_path, path, filesystem_error);
   if (filesystem_error) {
     std::error_code ignored;
-    std::filesystem::remove(path, ignored);
+    svx_filesystem::remove(path, ignored);
     filesystem_error.clear();
-    std::filesystem::rename(temporary_path, path, filesystem_error);
+    svx_filesystem::rename(temporary_path, path, filesystem_error);
   }
   if (filesystem_error) {
     error = filesystem_error.message();
     std::error_code ignored;
-    std::filesystem::remove(temporary_path, ignored);
+    svx_filesystem::remove(temporary_path, ignored);
     return false;
   }
   return true;
@@ -830,7 +833,7 @@ void printTxStatus(bool transmitting, const std::string& message) {
 }
 
 void printUsage(const char* program) {
-  const std::string executable = std::filesystem::path(program).filename().string();
+  const std::string executable = svx_filesystem::path(program).filename().string();
   std::cout << "Usage: " << executable << " [OPTIONS]\n\n"
             << "Connection:\n"
             << "  --connect HOST[:PORT]   Reflector endpoint (required).\n"
@@ -1052,7 +1055,7 @@ std::string certificateCommonName(const std::string& certificate_file) {
 std::string suffixedIdentityPath(const std::string& path,
                                  const std::string& callsign,
                                  const std::string& suffix) {
-  const std::filesystem::path source(path);
+  const svx_filesystem::path source(path);
   std::string filename = source.filename().string();
   if (filename.compare(0, callsign.size(), callsign) != 0) {
     return {};
@@ -1069,7 +1072,7 @@ std::string suffixedIdentityPath(const std::string& path,
 
 std::string callsignFromCertificatePath(const std::string& certificate_file) {
   const std::string filename =
-      std::filesystem::path(certificate_file).filename().string();
+      svx_filesystem::path(certificate_file).filename().string();
   constexpr char chain_suffix[] = "-chain.pem";
   const size_t chain_suffix_length = sizeof(chain_suffix) - 1;
   if (filename.size() > chain_suffix_length &&
@@ -1077,8 +1080,8 @@ std::string callsignFromCertificatePath(const std::string& certificate_file) {
                        chain_suffix_length, chain_suffix) == 0) {
     return filename.substr(0, filename.size() - chain_suffix_length);
   }
-  if (std::filesystem::path(filename).extension() == ".pem") {
-    return std::filesystem::path(filename).stem().string();
+  if (svx_filesystem::path(filename).extension() == ".pem") {
+    return svx_filesystem::path(filename).stem().string();
   }
   return {};
 }
@@ -1818,6 +1821,7 @@ void runV1(const Options& options, const std::string& callsign,
   std::unique_ptr<AudioInputBackend> audio_input;
   bool ptt_enabled = false;
   TxSafetyTimer tx_safety_timer;
+  TxTimerWarning tx_timer_warning;
   auto uses_ptt_lock_timer = [&]() { return gui == nullptr || toggle_mode; };
   voice_history::TurnPolicy history_turn_policy;
   auto history_now_ms = [] {
@@ -1902,6 +1906,7 @@ void runV1(const Options& options, const std::string& callsign,
     apply_history_transition(history_turn_policy.endOutgoing(true));
     history_live(false, false);
     tx_safety_timer.stop();
+    tx_timer_warning.reset();
     gui_state.transmitting = false;
     gui_state.tx_remaining_seconds = 0;
     gui_state.tx_timeout = true;
@@ -2002,6 +2007,8 @@ void runV1(const Options& options, const std::string& callsign,
       tx_safety_timer.start(TxSafetyTimer::Clock::now(),
                             ptt_lock_timer_seconds, tx_timer_seconds,
                             uses_ptt_lock_timer());
+      tx_timer_warning.start(tx_safety_timer.startedAt(),
+                             tx_safety_timer.deadline());
       ptt_enabled = true;
       gui_state.transmitting = true;
       gui_state.tx_timeout = false;
@@ -2039,6 +2046,7 @@ void runV1(const Options& options, const std::string& callsign,
       apply_history_transition(history_turn_policy.endOutgoing(false));
       history_live(false, false);
       tx_safety_timer.stop();
+      tx_timer_warning.reset();
       gui_state.transmitting = false;
       gui_state.tx_remaining_seconds = -1;
       gui_state.tx_timeout = false;
@@ -2109,6 +2117,15 @@ void runV1(const Options& options, const std::string& callsign,
       return;
     }
     send_tx_frames(false);
+  };
+  auto poll_tx_timer_warning = [&]() {
+    if (!ptt_enabled || !tx_safety_timer.active()) {
+      tx_timer_warning.reset();
+      return;
+    }
+    if (tx_timer_warning.poll(TxTimerWarning::Clock::now()) != 0) {
+      svx::macos::playPttTone();
+    }
   };
   send_udp_heartbeat(true);
 
@@ -2339,6 +2356,8 @@ void runV1(const Options& options, const std::string& callsign,
     if (events.ptt_timers_changed || events.toggle_mode_changed) {
       tx_safety_timer.updateLimits(ptt_lock_timer_seconds, tx_timer_seconds,
                                    uses_ptt_lock_timer());
+      tx_timer_warning.updateDeadline(tx_safety_timer.startedAt(),
+                                     tx_safety_timer.deadline());
       timeout_this_batch = stop_ptt_for_tx_timeout() || timeout_this_batch;
     }
     for (const SimpleGuiPttAction action : events.ptt_actions) {
@@ -2614,6 +2633,7 @@ void runV1(const Options& options, const std::string& callsign,
     }
 
     send_available_tx_audio();
+    poll_tx_timer_warning();
 
     if ((descriptors[1].revents & (POLLIN | POLLHUP | POLLERR)) != 0) {
       const auto datagram = udp_socket.receive();
@@ -3552,6 +3572,9 @@ int runClient(int argc, char** argv) {
     bool has_startup_state = false;
     if (!options.textmode) {
       gui = std::make_unique<SimpleGui>();
+#if defined(__APPLE__)
+      svx_macos_apply_bundle_app_icon();
+#endif
       gui->setHistoryService(history_service.get());
       gui->setLanguage(preferences.language);
       gui->setServerProfiles(preferences.server_profiles);
@@ -3858,11 +3881,10 @@ int runClient(int argc, char** argv) {
         SimpleGuiState failure_state;
         failure_state.endpoint = options.host + ":" + options.port;
         failure_state.identity = options.callsign;
-        failure_state.status = retry_scheduled && preferences.auto_reconnect
-                                   ? "status.connecting"
-                                   : (connection_intent.manuallyOffline()
-                                          ? "status.disconnected"
-                                          : "status.connection_failed");
+        failure_state.status = svx::connection_error::failureStatusKey(
+            svx::connection_error::classify(last_connection_error),
+            retry_scheduled, preferences.auto_reconnect,
+            connection_intent.manuallyOffline());
         failure_state.settings_enabled = true;
         failure_state.audio_controls_enabled = true;
         failure_state.microphone_gain_percent = microphone_gain_percent;

@@ -25,10 +25,14 @@ installed SDK's default deployment target.
 - A **universal** binary (both slices) can be requested with
   `-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"`, but it is neither configured nor tested in this
   release copy; build and verify each slice yourself.
-- **Legacy targets** are not supported here. This release snapshot's shared sources use
-  `std::filesystem` directly and do not ship the `filesystem_compat` helper, so targets below
-  the point where `std::filesystem` is available (macOS 10.15) are outside this copy's
-  configuration. The development tree's separate legacy slice is not part of this release copy.
+- **Intel / High Sierra:** the release sources include a POSIX `filesystem_compat` fallback and
+  a post-link symbol check for targets below macOS 10.15. Build an x86_64 Intel app with
+  `-DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13`; the resulting local
+  app is not a distributable ZIP. Package dependencies for Intel must also be x86_64 and have
+  deployment compatibility with macOS 10.13.
+- **Apple Silicon:** use the host-native arm64 build above; it uses the installed SDK's default
+  deployment target unless explicitly set. This release does not make the arm64 output a
+  High Sierra target.
 
 ## Offline tests
 

@@ -6,15 +6,11 @@ modification, the shared C++ core (`../svxreflector_client_core`), the UI text c
 `simple_gui.cpp` and the speech-history storage/reader sources). The feature baseline is the
 [macOS reference guide](../svxreflector_client_macos/README.md).
 
-**Status:** source-only. There is no approved Linux distribution target, libc baseline or
-CPU baseline. This release copy itself has **not** been built: the only Linux build so far was
-an earlier development tree on Ubuntu 24.04 x86_64 (amd64), and that result does not carry over
-to this copy automatically. This release copy was checked at source and build-configuration
-level only: referenced files, include paths and the declared symbols the Linux backends
-implement were reviewed, but no build was run. A full compile and CTest run on a Linux toolchain
-is the verification step (commands below). The application has not been started and no GUI,
-audio-device, microphone, PTT/TX or Wayland behaviour is confirmed. Do not treat a successful
-build as proof of runtime behaviour.
+**Status:** the 26.4.4 build 10 release copy was built on Ubuntu 24.04 x64 (amd64), and all
+26 configured CTest cases passed. This is a build/offline-test result only: there is no approved
+Linux distribution or broader libc/CPU baseline, and the application has not been started. GUI,
+audio-device, microphone, PTT/TX and Wayland runtime behaviour are not confirmed. Do not treat a
+successful build or CTest run as proof of runtime behaviour.
 
 ## What is here
 
@@ -71,8 +67,8 @@ sudo apt-get install build-essential cmake pkg-config \
   libssl-dev libopus-dev libsdl2-dev libsqlite3-dev libgtk-3-dev python3
 ```
 
-These packages also provide the versions seen in the earlier Ubuntu 24.04 x86_64 development
-build: OpenSSL 3.0.x, Opus 1.4, SDL2 2.30, SQLite 3.45 and GTK 3.24.
+These packages provide the Ubuntu 24.04 x64 environment used for the release-copy build and
+CTest run.
 
 ## Build
 
@@ -107,10 +103,10 @@ enabled by default, so the tests above are built unless you pass `-DBUILD_TESTIN
 
 ### Offline tests configured by this release
 
-The release build defines 23 CTest cases: 21 in this project and 2 from the shared UI catalog
-(`ui_texts_catalog_test`, `ui_texts_json_test`). Run `ctest` to verify them on your machine.
-The tests do not use server credentials, microphones or speakers. They check source-level
-logic, not physical audio, GUI rendering or network behaviour.
+The release build defines 26 CTest cases: 24 in this project and 2 from the shared UI catalog
+(`ui_texts_catalog_test`, `ui_texts_json_test`). All 26 passed on Ubuntu 24.04 x64 for this
+release copy. The tests do not use server credentials, microphones or speakers. They check
+source-level logic, not physical audio, GUI rendering or network behaviour.
 
 ## Installation, signing and ABI limits
 

@@ -11,7 +11,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdio>
-#include <filesystem>
+#include "filesystem_compat.hpp"
 #include <fstream>
 #include <limits>
 #include <mutex>
@@ -23,7 +23,7 @@
 #include <unordered_set>
 #include <variant>
 
-namespace fs = std::filesystem;
+namespace fs = svx_filesystem;
 namespace voice_history {
 namespace {
 constexpr std::uint64_t kBytesPerMb = 1000000;

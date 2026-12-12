@@ -42,6 +42,13 @@ set(SVXREFLECTOR_REQUIRED_STATUS_KEYS
   status.setting_up_udp
   status.connected
   status.connection_failed
+  status.error_dns
+  status.error_tcp
+  status.error_timeout
+  status.error_auth_denied
+  status.error_callsign
+  status.error_server
+  status.error_closed
 )
 foreach(key IN LISTS SVXREFLECTOR_REQUIRED_STATUS_KEYS)
   list(FIND SVXREFLECTOR_UI_EN_KEYS "${key}" key_index)

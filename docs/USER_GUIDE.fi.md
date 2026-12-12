@@ -84,7 +84,7 @@ Profiili sisältää nimen ja yhteystiedot. Ohjelman mukana ei toimiteta palveli
 
 Tilan tavallisia vaiheita ovat **Yhdistetään**, todennus-/rekisteröintitilat, **Online** sekä vastaanotto-, lähetys- tai varattu-tilat. Asiakas muodostaa ensin V1-istunnon ja ottaa sitten käyttöön UDP-rekisteröinnin/sykkeen. PTT ei välttämättä ole käytettävissä ennen rekisteröinnin ja mikrofonin valmiuden valmistumista. **Katkaise yhteys** sulkee istunnon; **Yhdistä** aloittaa sen. Kun **Automaattinen uudelleenyhdistäminen** on käytössä, asiakas yrittää palauttaa katkenneen yhteyden. Uudelleenyhdistäminen ei tarkoita, että yhteys olisi jo online-tilassa tai lähetysvalmis.
 
-Tilanimet vaihtelevat alustan ja kielen mukaan. Luota näytettyyn tilaan ja PTT-valmiusilmaisimeen. Varattu kanava tarkoittaa, että toinen asema lähettää; odota kanavan vapautumista sen sijaan, että painaisit PTT:tä toistuvasti.
+Tilanimet vaihtelevat alustan ja kielen mukaan. Tarkempi yhteysvirhe voi ilmaista DNS/nimipalvelun, aikakatkaisun, TCP-yhteyden, tunnistuksen hylkäyksen, virheellisen kutsutunnuksen, palvelimen hylkäyksen tai suljetun yhteyden. Ilmoitus kuvaa asiakkaan tai palvelimen raportoimaa virhettä; se ei päättele syitä, joita yhteys ei paljastanut. Erityisesti kirjautumis- tai tunnistusvirhe **ei yksin osoita salasanaa vääräksi**: reflektori voi ilmoittaa samalla tavalla tuntemattomasta tai jo yhdistetystä käyttäjätunnuksesta. Tarkista palvelimen osoite, käyttäjätunnus/kutsutunnus ja palvelimen tilanne olettamatta salasanan olevan syy. Luota näytettyyn tilaan ja PTT-valmiusilmaisimeen. Varattu kanava tarkoittaa, että toinen asema lähettää; odota kanavan vapautumista sen sijaan, että painaisit PTT:tä toistuvasti.
 
 ## Lähetys: PTT, lukitus ja ajastimet
 
@@ -99,6 +99,8 @@ PTT:n toiminta riippuu valitusta tilasta ja syöttölaitteesta. Lopeta lähetys 
 | iOS-kosketus | Noudata näytön **Paina puhuaksesi** / **Napauta lähettääksesi** -ohjetta | Vapauta painallustilassa; napauta uudelleen vaihtotilassa | iOS näyttää PTT-asetuksissa erilliset painallus- ja vaihtotilan ohjeet. |
 
 **Työpöydän ajastimet:** Pidä-puhu-tilassa käytetään **TX-ajastinta** (1–300 sekuntia). Vaihtotilassa ja työpöytäkonsolissa käytetään sen sijaan **PTT-lukituksen ajastinta** (1–60 sekuntia). Esimerkiksi 4 sekunnin PTT-lukitusajastin rajaa vaihtotilan ja konsolin PTT:n neljään sekuntiin; 13 sekunnin TX-ajastin rajaa painallustilan 13 sekuntiin. Ajastimen pidentäminen ei jatka jo käynnissä olevaa lähetystä.
+
+Aktiivisen ajastetun lähetyksen aikana asiakas voi soittaa **paikallisen PTT-äänimerkin** 10, 8, 6, 4 ja 2 sekuntia ennen kyseisen ajastimen määräaikaa. Äänimerkki seuraa käytössä olevan TX-/lukitusajastimen määräaikaa eikä muuta sitä. Äänimerkki ajoitetaan vain, jos jäljellä oleva aika on lyhyempi kuin ajastimen kokonaiskesto, joten lyhyt ajastin ei anna merkkiä heti alussa; myöhässä havaittuja merkkejä ei soiteta jälkikäteen jonona. Kyse on paikallisesta muistutuksesta, ei palvelimen varoituksesta tai takuusta äänen katkeamisesta juuri äänimerkin kohdalla.
 
 <a href="images/macos-ptt-fi.png"><img src="images/macos-ptt-fi.png" width="300" alt="macOS:n suomenkieliset PTT-asetukset ja lukitus- sekä TX-ajastimet"></a>
 
@@ -217,7 +219,8 @@ IPhonessa yhteyden ilmaisimen vieressä oleva **aaltomuoto** avaa puhehistorian.
 
 | Mitä näet | Mitä tarkistaa |
 | --- | --- |
-| **Yhdistetään** tai uudelleenyhdistämisen lähtölaskenta jatkuu | Tarkista valittu profiili, palvelimen osoite, portti, verkkoyhteys sekä se, että palvelin on yhteensopiva eristetty V1-testireflektori. |
+| **Yhdistetään** tai uudelleenyhdistämisen lähtölaskenta jatkuu | Tarkista valittu profiili, osoite ja portti. DNS-virhe kertoo nimipalvelun epäonnistumisesta; TCP-virhe hylätystä tai saavuttamattomasta yhteydestä; aikakatkaisu siitä, ettei vastausta saatu ajoissa. Tarkista verkko ja että palvelin on yhteensopiva eristetty V1-testireflektori. |
+| Kirjautuminen/tunnistus hylättiin | Tämä kertoo palvelimen hylkäyksestä, ei välttämättä väärästä salasanasta. Tarkista käyttäjätunnus/kutsutunnus ja onko sama tunnus jo yhdistetty; kysy hylkäyksen syystä reflektorin ylläpitäjältä. |
 | Yhteys on muodostettu, mutta PTT ei ole käytettävissä | Odota UDP-rekisteröintiä ja mikrofonin valmiutta; tarkista mikrofonilupa ja onko toinen asema äänessä. |
 | **Live-vastaanotosta ei kuulu ääntä** | Tarkista live-mykistys, RX-voimakkuus, käyttöjärjestelmän äänilähtö ja onko joku puhumassa. Jos vain historia kuuluu, live-RX voi olla vaimennettu historian käyttäessä äänilähtöä. |
 | Lähetysääntä ei kuulu | Tarkista mikrofonilupa ja syöttölaite sekä mikrofonin vahvistus; varmista PTT-valmius ja yritä uudelleen vasta kanavan vapauduttua. |

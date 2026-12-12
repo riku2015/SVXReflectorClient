@@ -41,6 +41,7 @@ final class V1RxClient: ObservableObject {
     @Published private(set) var rxMeterSourceActive = false
     @Published private(set) var meterEpoch: UInt64 = 0
     @Published private(set) var reconnectWaitSeconds: Int?
+    @Published private(set) var lastFailureMessage = ""
     /// Elapsed whole seconds of the current remote talker's turn, or -1 when the
     /// channel is not busy with another station. Driven monotonically from the
     /// receive loop and reset on speaker change/end/disconnect.
@@ -75,6 +76,7 @@ final class V1RxClient: ObservableObject {
     private var pttReleaseInhibited = false
     private var interruptionObserver: NSObjectProtocol?
     private let txStartTonePlayer = V1TransmitStartTonePlayer()
+    private let txTimerWarningTonePlayer = V1TransmitStartTonePlayer()
 
     private static let msgHeartbeat: UInt16 = 1
     private static let msgAuthChallenge: UInt16 = 10
@@ -363,6 +365,7 @@ final class V1RxClient: ObservableObject {
             pttIntent = false
             txRequested = false
             stateLock.unlock()
+            txTimerWarningTonePlayer.stop()
             DispatchQueue.main.async {
                 self.isPTTRequested = false
             }
@@ -431,6 +434,7 @@ final class V1RxClient: ObservableObject {
         setReconnectDeadlineLocked(nil)
         stateLock.unlock()
         resetRXMeterSource(incrementEpoch: true)
+        txTimerWarningTonePlayer.stop()
         if !preserveSocketsForTXFlush { closeActiveSockets() }
         publishStatus("Disconnecting…")
         DispatchQueue.main.async {
@@ -550,6 +554,7 @@ final class V1RxClient: ObservableObject {
 
         defer {
             txStartTonePlayer.stop()
+            txTimerWarningTonePlayer.stop()
             if historyGeneration != 0, let history = currentHistoryHandle() {
                 svx_history_session_end(history, historyGeneration)
             }
@@ -605,6 +610,7 @@ final class V1RxClient: ObservableObject {
                 } else {
                     self.status = "Disconnected"
                 }
+                self.lastFailureMessage = failure ?? ""
                 self.publishLiveActivitySnapshot()
             }
         }
@@ -858,6 +864,7 @@ final class V1RxClient: ObservableObject {
         var txTurnOwnership = V1TXTurnOwnershipPolicy()
         var silenceFramePacing = V1TXSilenceFramePacingPolicy()
         var txDeadline = V1MonotonicTXDeadline()
+        var txTimerWarning = V1TxTimerWarningPolicy()
         var lastPublishedTXRemaining = -1
         var nextTXDiagnostic = 0.0
         var nextRXDiagnostic = 0.0
@@ -875,6 +882,8 @@ final class V1RxClient: ObservableObject {
             txFlushPending = true
             padFinalFrame = true
             micReadyForTX = false
+            txTimerWarning.reset()
+            txTimerWarningTonePlayer.stop()
             publishTransmitting(false)
         }
 
@@ -922,6 +931,8 @@ final class V1RxClient: ObservableObject {
                     txHistoryInterrupted = false
                     txFlushPending = false
                     txDeadline.clear()
+                    txTimerWarning.reset()
+                    txTimerWarningTonePlayer.stop()
                     txTurnOwnership.end()
                     silenceFramePacing.reset()
                     stateLock.lock()
@@ -1049,6 +1060,7 @@ final class V1RxClient: ObservableObject {
                         stateLock.unlock()
                         publishUDPRegistered(true)
                         publishStatus("Online as \(session.callsign); waiting for RX audio")
+                        DispatchQueue.main.async { self.lastFailureMessage = "" }
                     }
                 } else if type == Self.udpAudio {
                     guard length >= 8 else { continue }
@@ -1122,6 +1134,11 @@ final class V1RxClient: ObservableObject {
                 lastPublishedTXRemaining = txRemaining
                 DispatchQueue.main.async { self.txRemainingSeconds = txRemaining }
             }
+            if txActive, hasPTTRequest, txTimerWarning.isActive,
+               txTimerWarning.poll(now: now) != 0 {
+                let cueToken = txTimerWarningTonePlayer.start()
+                if !hasPTTRequest { txTimerWarningTonePlayer.cancel(cueToken) }
+            }
             let deadlineExpired = (txActive || padFinalFrame) && txDeadline.didTimeout
             if deadlineExpired {
                 let timeoutOwnerGeneration = txTurnOwnership.ownerGeneration
@@ -1143,6 +1160,8 @@ final class V1RxClient: ObservableObject {
                         ifGeneration: timeoutOwnerGeneration)
                 }
                 recordTXTimeout()
+                txTimerWarning.reset()
+                txTimerWarningTonePlayer.stop()
             }
             let hasPendingDrain = padFinalFrame || txFlushPending
             if V1TXBusyDrainPolicy.shouldDiscard(remoteBusy: remoteBusy,
@@ -1156,6 +1175,8 @@ final class V1RxClient: ObservableObject {
                     svx_audio_tx_discard_pending()
                     txActive = false
                     txFlushPending = true
+                    txTimerWarning.reset()
+                    txTimerWarningTonePlayer.stop()
                     publishTransmitting(false)
                     clearPTTRequestFromWorker(
                         status: "TX stopped: channel busy (\(activeTalker))")
@@ -1378,8 +1399,11 @@ final class V1RxClient: ObservableObject {
                 stateLock.lock()
                 let duration = pttLockMode ? pttLockSeconds : pttHoldSeconds
                 stateLock.unlock()
-                txDeadline.begin(at: ProcessInfo.processInfo.systemUptime,
-                                 duration: duration)
+                let startedAt = ProcessInfo.processInfo.systemUptime
+                txDeadline.begin(at: startedAt, duration: duration)
+                if let deadline = txDeadline.absoluteDeadline {
+                    txTimerWarning.start(startedAt: startedAt, deadline: deadline)
+                }
                 lastPublishedTXRemaining = duration
                 nextTXDiagnostic = ProcessInfo.processInfo.systemUptime + 1.0
                 silenceFramePacing.begin(after: ProcessInfo.processInfo.systemUptime)
@@ -1502,6 +1526,8 @@ final class V1RxClient: ObservableObject {
                 txHistoryInterrupted = false
                 txFlushPending = false
                 txDeadline.clear()
+                txTimerWarning.reset()
+                txTimerWarningTonePlayer.stop()
                 txTurnOwnership.end()
                 silenceFramePacing.reset()
                 stateLock.lock()

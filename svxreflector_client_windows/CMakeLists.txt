@@ -94,8 +94,30 @@ target_compile_definitions(svxreflector_audio_core PRIVATE WINVER=0x0601 _WIN32_
 target_compile_definitions(svxreflector_protocol_core PRIVATE WINVER=0x0601 _WIN32_WINNT=0x0601)
 target_compile_definitions(svxreflector_client_ui PRIVATE WINVER=0x0601 _WIN32_WINNT=0x0601)
 
+set(SVX_WINDOWS_APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/resources/svxreflector-client-windows.ico")
+if(NOT EXISTS "${SVX_WINDOWS_APP_ICON}")
+  message(FATAL_ERROR "Windows application icon is missing")
+endif()
+file(SIZE "${SVX_WINDOWS_APP_ICON}" SVX_WINDOWS_APP_ICON_SIZE)
+if(SVX_WINDOWS_APP_ICON_SIZE LESS 22)
+  message(FATAL_ERROR "Windows application icon is truncated")
+endif()
+file(READ "${SVX_WINDOWS_APP_ICON}" SVX_WINDOWS_APP_ICON_HEADER LIMIT 6 HEX)
+string(SUBSTRING "${SVX_WINDOWS_APP_ICON_HEADER}" 0 8 SVX_WINDOWS_APP_ICON_MAGIC)
+if(NOT SVX_WINDOWS_APP_ICON_MAGIC STREQUAL "00000100")
+  message(FATAL_ERROR "Windows application icon has an invalid ICO header")
+endif()
+string(SUBSTRING "${SVX_WINDOWS_APP_ICON_HEADER}" 8 2 SVX_WINDOWS_APP_ICON_COUNT_LO)
+string(SUBSTRING "${SVX_WINDOWS_APP_ICON_HEADER}" 10 2 SVX_WINDOWS_APP_ICON_COUNT_HI)
+if(NOT SVX_WINDOWS_APP_ICON_COUNT_HI STREQUAL "00" OR
+   NOT SVX_WINDOWS_APP_ICON_COUNT_LO STREQUAL "09")
+  message(FATAL_ERROR "Windows application icon must have 9 images")
+endif()
+
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/version.rc.in"
   "${CMAKE_CURRENT_BINARY_DIR}/version.rc" @ONLY)
+set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/version.rc" PROPERTIES
+  OBJECT_DEPENDS "${SVX_WINDOWS_APP_ICON}")
 add_executable(svxreflector-client-windows WIN32
   "${CMAKE_CURRENT_BINARY_DIR}/version.rc"
   "${SVX_MACOS_CLIENT_DIR}/src/main.cpp"
@@ -152,6 +174,11 @@ if(BUILD_TESTING)
   add_executable(windows_power_signal_test src/windows_power_signal_test.cpp)
   target_include_directories(windows_power_signal_test PRIVATE src)
   add_test(NAME windows_power_signal_test COMMAND windows_power_signal_test)
+
+  add_test(NAME windows_app_icon
+    COMMAND "${CMAKE_COMMAND}"
+      "-DSVX_ICO=${SVX_WINDOWS_APP_ICON}"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/resources/check_app_icon.cmake")
 
   add_executable(desktop_output_policy_test
     "${SVX_MACOS_CLIENT_DIR}/tests/desktop_output_policy_test.cpp"
@@ -214,13 +241,28 @@ if(BUILD_TESTING)
   target_link_libraries(audio_rx_engine_test PRIVATE svxreflector_audio_core)
   add_test(NAME audio_rx_engine_test COMMAND audio_rx_engine_test)
 
+  add_executable(tx_timer_warning_test
+    "${SVX_MACOS_CLIENT_DIR}/tests/tx_timer_warning_test.cpp")
+  target_include_directories(tx_timer_warning_test PRIVATE "${SVX_MACOS_CLIENT_DIR}/src")
+  add_test(NAME tx_timer_warning_test COMMAND tx_timer_warning_test)
+
+  add_executable(connection_error_test
+    "${SVX_MACOS_CLIENT_DIR}/tests/connection_error_test.cpp")
+  target_include_directories(connection_error_test PRIVATE "${SVX_MACOS_CLIENT_DIR}/src")
+  target_link_libraries(connection_error_test PRIVATE svxreflector_client_ui)
+  add_test(NAME connection_error_test COMMAND connection_error_test)
+
   if(MSVC)
     target_compile_options(voice_history_test PRIVATE /UNDEBUG)
     target_compile_options(voice_history_reader_test PRIVATE /UNDEBUG)
     target_compile_options(voice_history_sdl_player_test PRIVATE /UNDEBUG)
+    target_compile_options(tx_timer_warning_test PRIVATE /UNDEBUG)
+    target_compile_options(connection_error_test PRIVATE /UNDEBUG)
   else()
     target_compile_options(voice_history_test PRIVATE -UNDEBUG)
     target_compile_options(voice_history_reader_test PRIVATE -UNDEBUG)
     target_compile_options(voice_history_sdl_player_test PRIVATE -UNDEBUG)
+    target_compile_options(tx_timer_warning_test PRIVATE -UNDEBUG)
+    target_compile_options(connection_error_test PRIVATE -UNDEBUG)
   endif()
 endif()

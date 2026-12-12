@@ -70,6 +70,8 @@ final class V1RxClient {
     private final AutoReconnectPolicy reconnectPolicy = new AutoReconnectPolicy();
     private final ReconnectCountdown reconnectCountdown = new ReconnectCountdown();
     private volatile String failureMessage;
+    private volatile ConnectionErrorClassifier.Kind lastFailureKind =
+            ConnectionErrorClassifier.Kind.NONE;
     private volatile long lastTcpRxNanos;
     private volatile String activeTalker = "NONE";
     private final TalkerTurnTimer talkerTurnTimer = new TalkerTurnTimer();
@@ -112,6 +114,8 @@ final class V1RxClient {
     private DataOutputStream tcpOutput;
     private final V1AudioTx audioTx = new V1AudioTx();
     private final TxSafetyTimer txSafetyTimer = new TxSafetyTimer();
+    private final TxTimerWarning txTimerWarning = new TxTimerWarning();
+    private final TxWarningCueGate txWarningGate = new TxWarningCueGate();
     private boolean audioRxInitialized;
     private boolean audioTxInitialized;
 
@@ -341,6 +345,10 @@ final class V1RxClient {
         return txTimeoutCount;
     }
 
+    ConnectionErrorClassifier.Kind getLastFailureKind() {
+        return lastFailureKind;
+    }
+
     PcmMeterSnapshot getRxMeterSnapshot() {
         return PcmMeterSnapshot.fromNative(nativeAudioRxMeterSnapshot());
     }
@@ -385,6 +393,10 @@ final class V1RxClient {
             txTimerSeconds = TxSafetyTimer.clampTxSeconds(holdSeconds);
             this.lockMode = lockMode;
             txSafetyTimer.updateLimits(pttLockTimerSeconds, txTimerSeconds, lockMode);
+            if (txSafetyTimer.isActive()) {
+                txTimerWarning.updateDeadline(txSafetyTimer.startedAtNanos(),
+                        txSafetyTimer.deadlineNanos());
+            }
         }
     }
 
@@ -405,13 +417,14 @@ final class V1RxClient {
         reconnectCountdown.clear();
         hasEverBeenOnline = false;
         failureMessage = null;
+        lastFailureKind = ConnectionErrorClassifier.Kind.NONE;
         reconnectPolicy.reset();
         udpReady = false;
         synchronized (pttRequestLock) {
             pttRequested = false;
             pttRequestGate.inhibitUntilRelease();
         }
-        txSafetyTimer.stop();
+        stopTxSafetyTimer();
         transmitting = false;
         txRemainingSeconds = -1;
         txTimedOut = false;
@@ -438,7 +451,7 @@ final class V1RxClient {
             pttRequested = false;
             pttRequestGate.inhibitUntilRelease();
         }
-        txSafetyTimer.stop();
+        stopTxSafetyTimer();
         transmitting = false;
         txRemainingSeconds = txTimedOut ? 0 : -1;
         Thread thread = workerThread;
@@ -509,6 +522,7 @@ final class V1RxClient {
     }
 
     private void runSingleSession() {
+        lastFailureKind = ConnectionErrorClassifier.Kind.NONE;
         try {
             notifyStatus("Connecting to " + serverHost + ":" + serverPort);
             LoginSession session = connectAndAuthenticate();
@@ -557,6 +571,7 @@ final class V1RxClient {
         } catch (Exception error) {
             if (running) {
                 failureMessage = readableError(error);
+                lastFailureKind = ConnectionErrorClassifier.classify(error);
                 running = false;
             }
         } finally {
@@ -566,7 +581,7 @@ final class V1RxClient {
                 pttRequested = false;
                 pttRequestGate.inhibitUntilRelease();
             }
-            txSafetyTimer.stop();
+            stopTxSafetyTimer();
             transmitting = false;
             txRemainingSeconds = txTimedOut ? 0 : -1;
             closeSockets();
@@ -626,7 +641,8 @@ final class V1RxClient {
             byte[] challengeFrame = readFrame(input);
             int challengeType = messageType(challengeFrame);
             if (challengeType == MSG_ERROR) {
-                throw new IOException("V1 login rejected: " + readError(challengeFrame));
+                throw new IOException("V1 login failed for " + callsign + ": " +
+                        readError(challengeFrame));
             }
             if (challengeType != MSG_AUTH_CHALLENGE) {
                 throw new IOException("Expected V1 authentication challenge, received type " +
@@ -652,7 +668,7 @@ final class V1RxClient {
                     if (authenticated) {
                         throw new IOException("Reflector closed the session: " + reason);
                     }
-                    throw new IOException("V1 login rejected: " + reason);
+                    throw new IOException("V1 login failed for " + callsign + ": " + reason);
                 }
                 if (type == MSG_AUTH_OK) {
                     if (payload.length != 2 || authenticated) {
@@ -728,6 +744,7 @@ final class V1RxClient {
             }
 
             updateTxSafetyTimerLimits();
+            pollTxTimerWarning();
             if (txActive && expireTxIfNeeded(txSafetyTimer)) {
                 txActive = false;
                 txDrainPending = false;
@@ -745,7 +762,7 @@ final class V1RxClient {
                 clearPttRequestFromNetwork();
                 audioTx.stopCapture(false);
                 audioTx.discardPendingAudio();
-                txSafetyTimer.stop();
+                stopTxSafetyTimer();
                 txActive = false;
                 txDrainPending = false;
                 txFlushPending = true;
@@ -790,6 +807,8 @@ final class V1RxClient {
                         }
                         txTimedOut = false;
                         transmitting = true;
+                        allowTxTimerWarning();
+                        startTxWarningFromTimer();
                         LocalPttTone.play();
                         txRemainingSeconds = txSafetyTimer.remainingSeconds(
                                 System.nanoTime());
@@ -805,7 +824,7 @@ final class V1RxClient {
                         clearPttRequestFromNetwork();
                         audioTx.stopCapture(false);
                         audioTx.discardPendingAudio();
-                        txSafetyTimer.stop();
+                        stopTxSafetyTimer();
                         transmitting = false;
                         txRemainingSeconds = txTimedOut ? 0 : -1;
                         notifyStateChanged();
@@ -929,7 +948,7 @@ final class V1RxClient {
                 if (txSafetyTimer.isActive()) {
                     expireTxIfNeeded(txSafetyTimer);
                 }
-                txSafetyTimer.stop();
+                stopTxSafetyTimer();
                 updateTxRemaining(txSafetyTimer, false);
                 if (txTimedOut) {
                     notifyStatus("TX timed out; online as " + callsign + "; RX ready");
@@ -1048,6 +1067,45 @@ final class V1RxClient {
         }
     }
 
+    private void startTxWarningFromTimer() {
+        synchronized (txSafetyTimer) {
+            txTimerWarning.start(txSafetyTimer.startedAtNanos(),
+                    txSafetyTimer.deadlineNanos());
+        }
+    }
+
+    private void stopTxSafetyTimer() {
+        synchronized (txSafetyTimer) {
+            txSafetyTimer.stop();
+        }
+        resetTxTimerWarning();
+    }
+
+    private void pollTxTimerWarning() {
+        boolean active;
+        synchronized (txSafetyTimer) {
+            active = txSafetyTimer.isActive();
+        }
+        if (!transmitting || !active) {
+            resetTxTimerWarning();
+            return;
+        }
+        if (txTimerWarning.poll(System.nanoTime()) != 0) {
+            LocalPttCue cue = txWarningGate.claim();
+            if (cue != null) LocalPttTone.play(cue);
+        }
+    }
+
+    private void allowTxTimerWarning() {
+        txWarningGate.allow();
+    }
+
+    private void resetTxTimerWarning() {
+        txTimerWarning.reset();
+        LocalPttCue cue = txWarningGate.disarm();
+        if (cue != null) cue.cancel();
+    }
+
     private void clearPttRequestFromNetwork() {
         synchronized (pttRequestLock) {
             pttRequested = false;
@@ -1062,6 +1120,7 @@ final class V1RxClient {
         audioTx.stopCapture(false);
         audioTx.discardPendingAudio();
         timer.stop();
+        resetTxTimerWarning();
         transmitting = false;
         txRemainingSeconds = txTimedOut ? 0 : -1;
         notifyStateChanged();
@@ -1077,6 +1136,7 @@ final class V1RxClient {
         audioTx.stopCapture(false);
         audioTx.discardPendingAudio();
         timer.stop();
+        resetTxTimerWarning();
         synchronized (pttRequestLock) {
             pttRequested = false;
             pttRequestGate.inhibitUntilRelease();
@@ -1170,6 +1230,7 @@ final class V1RxClient {
                 } catch (Exception error) {
                     if (running) {
                         failureMessage = readableError(error);
+                        lastFailureKind = ConnectionErrorClassifier.classify(error);
                         running = false;
                         activeTalker = "NONE";
                         talkerTurnTimer.reset();

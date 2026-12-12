@@ -147,10 +147,23 @@ if(BUILD_TESTING)
   target_compile_options(connection_intent_test PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME connection_intent_test COMMAND connection_intent_test)
 
+  add_executable(connection_error_test
+    "${SVX_MACOS_CLIENT_DIR}/tests/connection_error_test.cpp")
+  target_include_directories(connection_error_test PRIVATE "${SVX_MACOS_CLIENT_DIR}/src")
+  target_link_libraries(connection_error_test PRIVATE svxreflector_client_ui)
+  target_compile_options(connection_error_test PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+  add_test(NAME connection_error_test COMMAND connection_error_test)
+
   add_executable(tx_safety_timer_test "${SVX_MACOS_CLIENT_DIR}/tests/tx_safety_timer_test.cpp")
   target_include_directories(tx_safety_timer_test PRIVATE "${SVX_MACOS_CLIENT_DIR}/src")
   target_compile_options(tx_safety_timer_test PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME tx_safety_timer_test COMMAND tx_safety_timer_test)
+
+  add_executable(tx_timer_warning_test
+    "${SVX_MACOS_CLIENT_DIR}/tests/tx_timer_warning_test.cpp")
+  target_include_directories(tx_timer_warning_test PRIVATE "${SVX_MACOS_CLIENT_DIR}/src")
+  target_compile_options(tx_timer_warning_test PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+  add_test(NAME tx_timer_warning_test COMMAND tx_timer_warning_test)
 
   add_executable(voice_history_test
     "${SVX_MACOS_CLIENT_DIR}/tests/voice_history_test.cpp"
@@ -198,10 +211,11 @@ if(BUILD_TESTING)
   target_compile_options(voice_history_progress_test PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
   add_test(NAME voice_history_progress_test COMMAND voice_history_progress_test)
 
-  # filesystem_compat_test is intentionally not built here: this release
-  # snapshot's shared macOS tree uses <filesystem> directly and ships no
-  # filesystem_compat.hpp, so the target would reference a missing source.
-  # Re-add it if the shared tree gains that helper.
+  add_executable(filesystem_compat_test
+    "${SVX_MACOS_CLIENT_DIR}/tests/filesystem_compat_test.cpp")
+  target_include_directories(filesystem_compat_test PRIVATE "${SVX_MACOS_CLIENT_DIR}/src")
+  target_compile_options(filesystem_compat_test PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+  add_test(NAME filesystem_compat_test COMMAND filesystem_compat_test)
 
   add_executable(simple_gui_meter_test
     "${SVX_MACOS_CLIENT_DIR}/tests/simple_gui_meter_test.cpp")
