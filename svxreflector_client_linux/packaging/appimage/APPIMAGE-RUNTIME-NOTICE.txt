@@ -1,0 +1,38 @@
+Third-party notices for the embedded AppImage runtime
+=====================================================
+
+The AppImage file produced by build-appimage.sh starts with the AppImage
+type-2 runtime binary ("runtime-x86_64"), which is prepended to the SquashFS
+payload. The runtime is separate from the SvxReflector client and is not
+compiled from this repository.
+
+Upstream project: AppImage/type2-runtime
+  https://github.com/AppImage/type2-runtime
+Pinned release:   20251108
+Asset:            runtime-x86_64
+SHA-256:          2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+Signature:        runtime-x86_64.sig, EdDSA key
+                  570C 77AC EA40 C0F1 B758 902C BF96 CCA5 6490 F695
+                  ("AppImage type 2 runtime <type2-runtime@appimage.org>")
+
+The release publishes a detached signature and signing-pubkey.asc next to the
+binary; both were verified against the downloaded assets for this package.
+
+The statically linked runtime includes, per its own embedded notices:
+
+  * libfuse, LGPL-2.0
+    https://github.com/libfuse/libfuse/blob/master/LGPL2.txt
+  * squashfuse 0.5.2, BSD-2-Clause
+    https://github.com/vasi/squashfuse/blob/master/LICENSE
+  * libzstd, BSD-3-Clause
+    https://github.com/facebook/zstd/blob/dev/LICENSE
+  * musl libc (runtime is static-pie against musl)
+
+The complete license texts are distributed with the corresponding upstream
+sources/releases. This notice is provided because the runtime binary is
+redistributed unmodified as the first part of the AppImage. The remaining
+third-party libraries in lib/ and their notices are listed in licenses/ of the
+original package and are unchanged.
+
+Redistribution review of this AppImage is not complete; this artifact is a test
+package, not a public release.

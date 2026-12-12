@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>en</string>
+  <key>CFBundleExecutable</key>
+  <string>svxreflector-client</string>
+  <key>CFBundleIdentifier</key>
+  <string>org.svxlink.svxreflector-client</string>
+  <key>CFBundleName</key>
+  <string>SVXReflectorClient</string>
+  <key>CFBundleDisplayName</key>
+  <string>SVXReflectorClient</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>@SVX_CLIENT_VERSION_MARKETING@</string>
+  <key>CFBundleVersion</key>
+  <string>@SVX_CLIENT_BUILD_NUMBER@</string>
+  <key>SVXDisplayVersion</key>
+  <string>@SVX_CLIENT_VERSION@</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>SVXReflectorClient uses the microphone to transmit audio when PTT is enabled.</string>
+</dict>
+</plist>

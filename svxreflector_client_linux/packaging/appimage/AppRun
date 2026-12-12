@@ -1,0 +1,21 @@
+#!/bin/sh
+# AppImage entry point (type 2).
+#
+# The AppImage runtime mounts the payload and executes this file. It only
+# locates the AppDir and hands over to the original package launcher
+# (run-svxreflector-client-linux), which sets LD_LIBRARY_PATH to its own lib/
+# directory and execs bin/svxreflector-client-linux.
+#
+# Nothing is overridden here: GSETTINGS_SCHEMA_DIR, GSETTINGS_BACKEND,
+# GTK_IM_MODULE, NO_AT_BRIDGE and the user's existing LD_LIBRARY_PATH stay as
+# the user/host configured them, so input methods, accessibility and user
+# settings keep working.
+set -eu
+
+if [ -n "${APPDIR:-}" ] && [ -x "${APPDIR}/run-svxreflector-client-linux" ]; then
+  here=$APPDIR
+else
+  here=$(CDPATH= cd "$(dirname "$0")" && pwd)
+fi
+
+exec "$here/run-svxreflector-client-linux" "$@"

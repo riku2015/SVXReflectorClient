@@ -1,0 +1,19 @@
+name: Bug report
+description: Report a reproducible problem.
+body:
+  - type: markdown
+    attributes:
+      value: Do not attach credentials, server addresses, device identifiers, raw logs or recordings. For security findings, use the private reporting channel.
+  - type: input
+    id: version
+    attributes:
+      label: Platform and application version
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce and observed result
+      description: Use fictitious data if needed. State what you expected to happen.
+    validations:
+      required: true

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="68" viewBox="0 0 300 68" role="img" aria-labelledby="title">
+  <title id="title">Downloads</title>
+  <defs>
+    <linearGradient id="radio" x1="0" y1="0" x2="1" y2=".5">
+      <stop stop-color="#54e6ac"/><stop offset="1" stop-color="#66ceff"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="296" height="64" rx="20" fill="url(#radio)" stroke="#153a3d" stroke-width="3"/>
+  <g fill="none" stroke="#102a32" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M35 19v20m-9-9 9 9 9-9M22 40v7h26v-7"/>
+    <path d="m264 31 8 8 8-8"/>
+  </g>
+  <text x="150" y="41" text-anchor="middle" fill="#102a32" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700">Downloads</text>
+</svg>

@@ -1,0 +1,45 @@
+# Build and tool caches
+/build*/
+**/build*/
+**/.gradle/
+**/.cxx/
+**/.externalNativeBuild/
+**/.idea/
+**/xcuserdata/
+**/DerivedData/
+**/CMakeFiles/
+**/CMakeCache.txt
+**/vcpkg_installed/
+**/local.properties
+**/.DS_Store
+*.iml
+
+# Local settings, test data and signing
+.env
+.env.*
+client-settings.ini
+secrets/
+pki/
+tmp/
+*.key
+*.pem
+*.p12
+*.pfx
+*.keystore
+*.jks
+*.mobileprovision
+*.log
+*.pcap*
+*.sqlite*
+*.db
+*.ogg
+*.opus
+
+# Installation packages and executables
+*.apk
+*.aab
+*.ipa
+*.app/
+*.dmg
+*.exe
+*.msi

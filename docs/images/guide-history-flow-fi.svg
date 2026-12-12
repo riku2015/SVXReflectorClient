@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="300" viewBox="0 0 960 300" role="img" aria-labelledby="title desc">
+  <title id="title">Tallennetun puhehistorian kuunteleminen</title>
+  <desc id="desc">Valitse tallenne. Kaksoisnapautus tai kaksoisnapsautus käynnistää toiston työpöydällä, Androidissa ja iOS:ssä; toiston voi käynnistää myös Toista-painikkeella. Valitse nopeus ja käytä Tauko- tai Pysäytä-toimintoa.</desc>
+  <rect width="960" height="300" rx="24" fill="#101b26"/>
+  <text x="40" y="52" fill="#e7eff3" font-family="sans-serif" font-size="25" font-weight="700">TALLENNETUN PUHEEN TOISTAMINEN</text>
+  <g font-family="sans-serif">
+    <rect x="40" y="92" width="198" height="158" rx="16" fill="#1b2b38" stroke="#527187" stroke-width="2"/>
+    <text x="60" y="126" fill="#73e5ad" font-size="14" font-weight="700">1 · VALITSE</text>
+    <rect x="58" y="144" width="162" height="38" rx="7" fill="#294657"/>
+    <text x="72" y="169" fill="#e7eff3" font-size="15">09:42  ·  00:18</text>
+    <text x="60" y="210" fill="#bdcbd3" font-size="13">Valitse napauttamalla.</text>
+    <text x="60" y="230" fill="#bdcbd3" font-size="13">Kaksi napautusta: toisto.</text>
+    <path d="M250 170h40m-10-10 10 10-10 10" fill="none" stroke="#73e5ad" stroke-width="3"/>
+    <rect x="302" y="92" width="198" height="158" rx="16" fill="#1b2b38" stroke="#527187" stroke-width="2"/>
+    <text x="322" y="126" fill="#73e5ad" font-size="14" font-weight="700">2 · TOISTA</text>
+    <rect x="322" y="146" width="158" height="42" rx="9" fill="#244b3d"/>
+    <text x="365" y="173" fill="#e7eff3" font-size="17" font-weight="700">▶  Toista</text>
+    <text x="322" y="215" fill="#bdcbd3" font-size="13">Tai paina Toista.</text>
+    <text x="322" y="234" fill="#bdcbd3" font-size="13">Android: alle 450 ms</text>
+    <path d="M512 170h40m-10-10 10 10-10 10" fill="none" stroke="#73e5ad" stroke-width="3"/>
+    <rect x="564" y="92" width="166" height="158" rx="16" fill="#1b2b38" stroke="#527187" stroke-width="2"/>
+    <text x="584" y="126" fill="#73e5ad" font-size="14" font-weight="700">3 · NOPEUS</text>
+    <text x="584" y="164" fill="#e7eff3" font-size="20">0,75× · 1×</text>
+    <text x="584" y="194" fill="#e7eff3" font-size="20">1,5× · 2×</text>
+    <text x="584" y="225" fill="#bdcbd3" font-size="13">Työpöydällä</text>
+    <path d="M742 170h40m-10-10 10 10-10 10" fill="none" stroke="#73e5ad" stroke-width="3"/>
+    <rect x="794" y="92" width="126" height="158" rx="16" fill="#1b2b38" stroke="#527187" stroke-width="2"/>
+    <text x="814" y="126" fill="#73e5ad" font-size="14" font-weight="700">4 · OHJAUS</text>
+    <text x="814" y="165" fill="#e7eff3" font-size="16">Ⅱ Tauko</text>
+    <text x="814" y="195" fill="#e7eff3" font-size="16">■ Pysäytä</text>
+    <text x="814" y="225" fill="#bdcbd3" font-size="13">Oma laite</text>
+  </g>
+</svg>

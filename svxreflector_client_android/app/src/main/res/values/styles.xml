@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:editTextStyle">@style/AppEditText</item>
+    </style>
+    <style name="AppEditText" parent="android:style/Widget.Material.Light.EditText">
+        <item name="android:textCursorDrawable">@drawable/edit_text_cursor</item>
+    </style>
+    <style name="HistoryListTheme" parent="AppTheme">
+        <item name="android:listViewStyle">@style/HistoryListView</item>
+    </style>
+    <style name="HistoryListView" parent="android:style/Widget.Material.ListView">
+        <item name="android:scrollbarThumbVertical">@drawable/history_scrollbar_thumb</item>
+        <item name="android:scrollbarSize">5dp</item>
+        <item name="android:listSelector">@drawable/history_list_selector</item>
+    </style>
+</resources>

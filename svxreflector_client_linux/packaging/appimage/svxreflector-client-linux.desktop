@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=SvxReflector Client
+Name[fi]=SvxReflector-asiakas
+Comment=Voice client for SvxReflector
+Comment[fi]=SvxReflector-ääniasiakas
+Exec=svxreflector-client-linux
+Icon=svxreflector-client-linux
+Terminal=false
+Categories=Network;AudioVideo;
+Keywords=svxlink;svxreflector;radio;ptt;
+StartupNotify=true

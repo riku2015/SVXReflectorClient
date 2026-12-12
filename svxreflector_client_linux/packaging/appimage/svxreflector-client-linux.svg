@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Original artwork for the SvxReflector Linux client. No third-party assets. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="SvxReflector Client">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d2438"/>
+      <stop offset="1" stop-color="#1a4a68"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#bg)"/>
+  <g fill="none" stroke="#f5f8fa" stroke-width="13" stroke-linecap="round">
+    <path d="M 148.932 101.208 A 34 34 0 0 1 148.932 154.792"/>
+    <path d="M 163.708 82.295 A 58 58 0 0 1 163.708 173.705"/>
+    <path d="M 178.484 63.383 A 82 82 0 0 1 178.484 192.617"/>
+    <g transform="translate(256 0) scale(-1 1)">
+      <path d="M 148.932 101.208 A 34 34 0 0 1 148.932 154.792"/>
+      <path d="M 163.708 82.295 A 58 58 0 0 1 163.708 173.705"/>
+      <path d="M 178.484 63.383 A 82 82 0 0 1 178.484 192.617"/>
+    </g>
+  </g>
+  <circle cx="128" cy="128" r="13" fill="#ffb648"/>
+</svg>
